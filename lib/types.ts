@@ -118,3 +118,88 @@ export interface QuoteCloseOffer {
     reason: string
     pitch: string
 }
+
+export interface GdInvoice {
+    id: string
+    number: string
+    status: string
+    signStatus: string
+    date: string | null
+    total: number
+    subtotal: number
+    taxAmount: number
+    amountPaid: number
+    amountDue: number
+    state: string
+    customerId: string
+    customerName: string
+    customerEmail: string
+    customerPhone: string
+    customerTags: string[]
+    customerStatus: string
+    customerAccountNumber: string
+    customerProfileUrl: string
+    locationName: string
+    locationAddress: string
+    locationCity: string
+    locationState: string
+    locationZip: string
+    items: Array<{
+        id: string
+        name: string
+        quantity: number
+        cost: number
+        total: number
+    }>
+    gdCreated?: string | null
+    gdUpdated?: string | null
+    syncedAt?: string | null
+}
+
+export interface IncomeTagStat {
+    tag: string
+    invoices: number
+    revenue: number
+    outstanding: number
+}
+
+export interface IncomeMonthStat {
+    month: string
+    invoices: number
+    revenue: number
+    outstanding: number
+}
+
+export interface IncomeSummary {
+    invoiceCount: number
+    customerCount: number
+    revenue: number
+    outstanding: number
+    paidCount: number
+    byStatus: Record<string, number>
+    byTag: IncomeTagStat[]
+    byMonth: IncomeMonthStat[]
+}
+
+export interface IncomeSyncMeta {
+    status?: string
+    mode?: string
+    lastSyncAt?: string | null
+    lastFullSyncAt?: string | null
+    lastIncrementalSyncAt?: string | null
+    tags?: string[]
+    lastResult?: {
+        pages?: number
+        invoicesUpserted?: number
+        customersUpserted?: number
+    } | null
+    error?: string | null
+}
+
+export interface IncomeFilters {
+    tags?: string[]
+    search?: string
+    status?: string
+    dateFrom?: string | null
+    dateTo?: string | null
+}

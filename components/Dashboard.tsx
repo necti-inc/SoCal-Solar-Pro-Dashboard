@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { fetchLeads, fetchLead, fetchStats, deleteLead, isAuthenticated, logout } from "@/lib/api"
+import { fetchLeads, fetchLead, fetchStats, deleteLead, isAuthenticated, logout, syncIncomeData } from "@/lib/api"
 import { config } from "@/lib/config"
 import { getFollowUpAlerts } from "@/lib/followups"
 import type { Lead, LeadStats } from "@/lib/types"
@@ -16,7 +16,9 @@ import SourceFilterBar from "./SourceFilterBar"
 import StatsOverview, { StatsView } from "./StatsOverview"
 import StatusFilterBar from "./StatusFilterBar"
 import TeamQuote from "./TeamQuote"
+import IncomeView from "./IncomeView"
 import {
+    IconIncome,
     IconLeads,
     IconList,
     IconLogout,
@@ -27,7 +29,7 @@ import {
     IconSun,
 } from "./icons"
 
-type View = "leads" | "quote" | "stats"
+type View = "leads" | "quote" | "stats" | "income"
 type LeadsLayout = "pipeline" | "list"
 
 const LAYOUT_KEY = "ssp_leads_layout"
@@ -36,6 +38,7 @@ const SOURCE_FILTER_KEY = "ssp_source_filter"
 const NAV_ITEMS: { id: View; label: string; Icon: typeof IconLeads }[] = [
     { id: "leads", label: "Leads", Icon: IconLeads },
     { id: "quote", label: "Phone Quote", Icon: IconQuote },
+    { id: "income", label: "Income", Icon: IconIncome },
     { id: "stats", label: "Analytics", Icon: IconStats },
 ]
 
@@ -103,6 +106,23 @@ export default function Dashboard() {
     useEffect(() => {
         if (authed && layoutReady) loadData()
     }, [authed, layoutReady, loadData])
+
+    // Quiet recent GorillaDesk income sync on app load (append/update last ~14 days)
+    useEffect(() => {
+        if (!authed || !layoutReady) return
+        let cancelled = false
+        ;(async () => {
+            try {
+                await syncIncomeData("incremental")
+            } catch {
+                // Non-blocking — Income page can still trigger a manual sync
+            }
+            if (cancelled) return
+        })()
+        return () => {
+            cancelled = true
+        }
+    }, [authed, layoutReady])
 
     useEffect(() => {
         if (!authed) return
@@ -291,13 +311,20 @@ export default function Dashboard() {
                                   ? "Leads"
                                   : view === "quote"
                                     ? "Phone Quote"
-                                    : "Analytics"}
+                                    : view === "income"
+                                      ? "Income"
+                                      : "Analytics"}
                         </h1>
                         {stats && view === "leads" && (
                             <p className="topbar__subtitle">
                                 {stats.total} total · {stats.today} today
                                 {activeSourceLabel ? ` · ${activeSourceLabel} only` : ""}
                                 {alertCount > 0 && ` · ${alertCount} need attention`}
+                            </p>
+                        )}
+                        {view === "income" && (
+                            <p className="topbar__subtitle">
+                                GorillaDesk invoices, tags & revenue
                             </p>
                         )}
                         {view === "stats" && isMobile && (
@@ -374,6 +401,8 @@ export default function Dashboard() {
                                 <div className="spinner" />
                             </div>
                         )
+                    ) : view === "income" ? (
+                        <IncomeView showToast={showToast} />
                     ) : view === "quote" ? (
                         <TeamQuote onLeadSaved={handleLeadSaved} showToast={showToast} />
                     ) : effectiveLayout === "pipeline" ? (

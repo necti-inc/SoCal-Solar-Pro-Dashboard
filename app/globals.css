@@ -2838,3 +2838,559 @@ input:focus, select:focus, textarea:focus {
         grid-template-columns: 1fr;
     }
 }
+
+/* ─── Income / GorillaDesk analytics ─── */
+.income-view {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.income-hero {
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+    align-items: flex-start;
+    background:
+        radial-gradient(1200px 200px at 0% 0%, rgba(6, 141, 212, 0.10), transparent 55%),
+        var(--surface);
+}
+
+.income-hero__eyebrow {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--brand);
+    margin-bottom: 8px;
+}
+
+.income-hero__title {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.25;
+    margin-bottom: 8px;
+}
+
+.income-hero__sub {
+    font-size: 14px;
+    color: var(--text-secondary);
+    max-width: 52ch;
+    line-height: 1.55;
+}
+
+.income-hero__actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 12px;
+    flex-shrink: 0;
+}
+
+.income-sync-meta {
+    font-size: 12px;
+    color: var(--text-secondary);
+    text-align: right;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.income-sync-meta strong {
+    color: var(--text);
+    font-weight: 700;
+}
+
+.income-hero__btns {
+    display: flex;
+    gap: 8px;
+}
+
+.income-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.income-stats {
+    margin-bottom: 0;
+}
+
+.income-toolbar {
+    flex-wrap: wrap;
+}
+
+.income-select {
+    width: auto;
+    min-width: 160px;
+    flex-shrink: 0;
+}
+
+.income-range {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.income-tags,
+.income-selected-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.income-selected-tags {
+    margin-bottom: 10px;
+}
+
+.income-tags-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    text-align: left;
+    padding: 0;
+    background: none;
+    border: none;
+}
+
+.income-tags-toggle__meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+.income-tags-toggle__chevron {
+    display: none;
+    color: var(--text-muted);
+}
+
+.income-card-list {
+    display: none;
+}
+
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 600;
+    transition: all 0.15s ease;
+    min-height: 36px;
+}
+
+.chip:hover {
+    border-color: color-mix(in srgb, var(--brand) 40%, var(--border));
+    color: var(--text);
+}
+
+.chip--active {
+    background: var(--brand-light);
+    border-color: color-mix(in srgb, var(--brand) 45%, white);
+    color: var(--brand-darker);
+}
+
+.chip--tag {
+    font-size: 12px;
+    padding: 6px 11px;
+    min-height: 32px;
+}
+
+.chip--xs {
+    font-size: 11px;
+    padding: 4px 8px;
+    min-height: 26px;
+}
+
+.income-tags-panel {
+    padding: 18px 20px;
+}
+
+.income-tags-panel__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+}
+
+.income-tags-panel__tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.income-tag-search {
+    width: 180px;
+    padding: 8px 12px;
+    font-size: 13px;
+    min-height: 36px;
+}
+
+.income-clear-tags {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--brand-dark);
+    padding: 8px 10px;
+}
+
+.income-empty-hint {
+    font-size: 14px;
+    color: var(--text-secondary);
+}
+
+.income-grid {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 20px;
+}
+
+.income-month-meta {
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.income-tag-row {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 0;
+    border: none;
+    background: none;
+}
+
+.income-tag-row + .income-tag-row {
+    margin-top: 16px;
+}
+
+.income-table-panel__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.income-table-count {
+    font-size: 13px;
+    color: var(--text-secondary);
+    font-weight: 600;
+}
+
+.income-table-wrap {
+    overflow-x: auto;
+    margin: 0 -8px;
+    padding: 0 8px;
+}
+
+.income-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.income-table th {
+    text-align: left;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding: 0 12px 10px 0;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+}
+
+.income-table th.num,
+.income-table td.num {
+    text-align: right;
+}
+
+.income-table td {
+    padding: 14px 12px 14px 0;
+    border-bottom: 1px solid var(--border-light);
+    vertical-align: top;
+    color: var(--text);
+}
+
+.income-inv-num,
+.income-cust-name {
+    font-weight: 700;
+}
+
+.income-inv-item,
+.income-cust-meta {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: 2px;
+}
+
+.income-inline-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    max-width: 220px;
+}
+
+.income-more-tags {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-weight: 600;
+    align-self: center;
+}
+
+.income-status {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: capitalize;
+    background: var(--bg);
+    color: var(--text-secondary);
+}
+
+.income-status--paid {
+    background: #DCFCE7;
+    color: #15803D;
+}
+
+.income-status--sent {
+    background: #DBEAFE;
+    color: #1D4ED8;
+}
+
+.income-status--partial {
+    background: #FEF3C7;
+    color: #B45309;
+}
+
+.income-status--draft {
+    background: #F1F5F9;
+    color: #64748B;
+}
+
+.income-status--other {
+    background: #F3E8FF;
+    color: #6D28D9;
+}
+
+.income-card {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-muted);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.income-card__top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.income-card__service {
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.4;
+}
+
+.income-card__money {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding-top: 4px;
+    border-top: 1px solid var(--border-light);
+}
+
+.income-card__money span {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 2px;
+}
+
+.income-card__money strong {
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+.income-card__due {
+    color: #B45309;
+}
+
+@media (max-width: 900px) {
+    .income-view {
+        gap: 14px;
+    }
+
+    .income-hero {
+        flex-direction: column;
+        padding: 16px;
+        gap: 14px;
+    }
+
+    .income-hero__title {
+        font-size: 20px;
+    }
+
+    .income-hero__sub {
+        display: none;
+    }
+
+    .income-hero__actions {
+        align-items: stretch;
+        width: 100%;
+        gap: 10px;
+    }
+
+    .income-sync-meta {
+        text-align: left;
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 8px;
+    }
+
+    .income-hero__btns {
+        width: 100%;
+    }
+
+    .income-hero__btns .btn {
+        flex: 1;
+        min-height: 44px;
+    }
+
+    .income-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .income-stats .stat-tile__value {
+        font-size: 22px;
+        letter-spacing: -0.03em;
+    }
+
+    .income-stats .stat-tile__hint {
+        display: none;
+    }
+
+    .income-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .income-select {
+        width: 100%;
+        min-width: 0;
+        min-height: 44px;
+    }
+
+    .income-range {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        margin: 0 -4px;
+        padding: 2px 4px 6px;
+        gap: 6px;
+    }
+
+    .income-range::-webkit-scrollbar {
+        display: none;
+    }
+
+    .income-range .chip {
+        flex: 0 0 auto;
+        min-height: 40px;
+    }
+
+    .income-grid {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+
+    .income-tags-panel {
+        padding: 14px;
+    }
+
+    .income-tags-panel__head {
+        flex-direction: column;
+        align-items: stretch;
+        margin-bottom: 0;
+        gap: 10px;
+    }
+
+    .income-tags-toggle__chevron {
+        display: inline;
+    }
+
+    .income-tags-panel__tools,
+    .income-tags-panel .income-tags {
+        display: none;
+    }
+
+    .income-tags-panel.is-open .income-tags-panel__tools,
+    .income-tags-panel.is-open .income-tags {
+        display: flex;
+    }
+
+    .income-tags-panel.is-open .income-tags-panel__head {
+        margin-bottom: 12px;
+    }
+
+    .income-tags-panel__tools {
+        width: 100%;
+    }
+
+    .income-tag-search {
+        flex: 1;
+        width: auto;
+        min-height: 40px;
+    }
+
+    .income-table-wrap {
+        display: none;
+    }
+
+    .income-card-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .income-inline-tags {
+        max-width: none;
+    }
+
+    .mobile-nav__item {
+        min-width: 0;
+        padding: 8px 6px;
+        flex: 1;
+    }
+
+    .mobile-nav__item span {
+        font-size: 10px;
+    }
+}

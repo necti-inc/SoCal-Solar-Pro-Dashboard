@@ -1,5 +1,15 @@
 import { config } from "./config"
-import type { Lead, LeadStats, PhoneQuoteOutcome, QuoteCloseOffer, QuoteResult } from "./types"
+import type {
+    GdInvoice,
+    IncomeFilters,
+    IncomeSummary,
+    IncomeSyncMeta,
+    Lead,
+    LeadStats,
+    PhoneQuoteOutcome,
+    QuoteCloseOffer,
+    QuoteResult,
+} from "./types"
 import { normalizeStatus } from "./types"
 
 function getApiKey(): string {
@@ -174,6 +184,60 @@ export async function savePhoneQuote(input: {
         body: JSON.stringify(input),
     })
     return { ...data.lead, status: normalizeStatus(data.lead.status) }
+}
+
+function incomeQuery(params?: IncomeFilters & { limit?: number; offset?: number }): string {
+    const query = new URLSearchParams()
+    if (params?.tags?.length) query.set("tags", params.tags.join(","))
+    if (params?.search) query.set("search", params.search)
+    if (params?.status && params.status !== "all") query.set("status", params.status)
+    if (params?.dateFrom) query.set("dateFrom", params.dateFrom)
+    if (params?.dateTo) query.set("dateTo", params.dateTo)
+    if (params?.limit != null) query.set("limit", String(params.limit))
+    if (params?.offset != null) query.set("offset", String(params.offset))
+    const qs = query.toString()
+    return qs ? `?${qs}` : ""
+}
+
+export async function syncIncomeData(mode: "auto" | "full" | "incremental" = "auto"): Promise<{
+    ok: boolean
+    mode: string
+    pages: number
+    invoicesUpserted: number
+    customersUpserted: number
+    sync: IncomeSyncMeta
+}> {
+    return request("/income/sync", {
+        method: "POST",
+        body: JSON.stringify({ mode }),
+    })
+}
+
+export async function fetchIncomeSyncStatus(): Promise<IncomeSyncMeta> {
+    const data = await request<{ sync: IncomeSyncMeta }>("/income/sync")
+    return data.sync
+}
+
+export async function fetchIncomeTags(): Promise<string[]> {
+    const data = await request<{ tags: string[] }>("/income/tags")
+    return data.tags || []
+}
+
+export async function fetchIncomeSummary(params?: IncomeFilters): Promise<{
+    summary: IncomeSummary
+    sync: IncomeSyncMeta | null
+}> {
+    return request(`/income/summary${incomeQuery(params)}`)
+}
+
+export async function fetchIncomeInvoices(
+    params?: IncomeFilters & { limit?: number; offset?: number }
+): Promise<{
+    invoices: GdInvoice[]
+    total: number
+    hasMore: boolean
+}> {
+    return request(`/income/invoices${incomeQuery(params)}`)
 }
 
 export function isAuthenticated(): boolean {
