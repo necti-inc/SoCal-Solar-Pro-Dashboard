@@ -1,6 +1,9 @@
 import { config } from "./config"
 import type {
+    CustomerFilters,
+    GdCustomer,
     GdInvoice,
+    GdJob,
     IncomeFilters,
     IncomeSummary,
     IncomeSyncMeta,
@@ -9,6 +12,8 @@ import type {
     PhoneQuoteOutcome,
     QuoteCloseOffer,
     QuoteResult,
+    SmsMessage,
+    SmsThread,
 } from "./types"
 import { normalizeStatus } from "./types"
 
@@ -238,6 +243,146 @@ export async function fetchIncomeInvoices(
     hasMore: boolean
 }> {
     return request(`/income/invoices${incomeQuery(params)}`)
+}
+
+function customerQuery(params?: CustomerFilters) {
+    const query = new URLSearchParams()
+    if (params?.tags?.length) query.set("tags", params.tags.join(","))
+    if (params?.search) query.set("search", params.search)
+    if (params?.staleMonths != null) query.set("staleMonths", String(params.staleMonths))
+    if (params?.limit != null) query.set("limit", String(params.limit))
+    if (params?.offset != null) query.set("offset", String(params.offset))
+    const qs = query.toString()
+    return qs ? `?${qs}` : ""
+}
+
+export async function syncCustomersData(mode: "auto" | "full" | "incremental" = "auto"): Promise<{
+    ok: boolean
+    customers?: {
+        customersUpserted?: number
+        pages?: number
+        sync?: IncomeSyncMeta
+    }
+    jobs?: {
+        jobsUpserted?: number
+        pages?: number
+        sync?: IncomeSyncMeta
+    }
+    jobsError?: string | null
+}> {
+    return request("/customers/sync", {
+        method: "POST",
+        body: JSON.stringify({ mode }),
+    })
+}
+
+export async function refreshCustomerRollups(): Promise<{ ok: boolean; updated: number }> {
+    return request("/customers/refresh-rollups", { method: "POST" })
+}
+
+export async function fetchCustomerSyncStatus(): Promise<{
+    customers: IncomeSyncMeta
+    jobs: IncomeSyncMeta
+}> {
+    return request("/customers/sync")
+}
+
+export async function fetchCustomers(params?: CustomerFilters): Promise<{
+    customers: GdCustomer[]
+    total: number
+    dbTotal: number
+    datedCount: number
+    filterCounts: {
+        all: number
+        stale6: number
+        stale12: number
+    }
+    hasMore: boolean
+}> {
+    return request(`/customers${customerQuery(params)}`)
+}
+
+export async function fetchCustomerDetail(id: string): Promise<{
+    customer: GdCustomer
+    invoices: GdInvoice[]
+    jobs: GdJob[]
+}> {
+    return request(`/customers/${encodeURIComponent(id)}`)
+}
+
+export async function sendCustomerScheduleSms(
+    id: string,
+    payload?: { message?: string; phone?: string }
+): Promise<{
+    ok: boolean
+    sms: {
+        id: string | null
+        to: string
+        status: string
+        sentAt: string
+    }
+    customer: GdCustomer
+}> {
+    return request(`/customers/${encodeURIComponent(id)}/sms`, {
+        method: "POST",
+        body: JSON.stringify(payload || {}),
+    })
+}
+
+export async function fetchMessagingUnreadCount(): Promise<{
+    threads: number
+    messages: number
+}> {
+    return request("/messaging/unread-count")
+}
+
+export async function fetchMessagingThreads(params?: {
+    search?: string
+    limit?: number
+}): Promise<{ threads: SmsThread[]; total: number }> {
+    const query = new URLSearchParams()
+    if (params?.search) query.set("search", params.search)
+    if (params?.limit != null) query.set("limit", String(params.limit))
+    const qs = query.toString()
+    return request(`/messaging/threads${qs ? `?${qs}` : ""}`)
+}
+
+export async function fetchMessagingThread(id: string): Promise<{
+    thread: SmsThread
+    messages: SmsMessage[]
+}> {
+    return request(`/messaging/threads/${encodeURIComponent(id)}`)
+}
+
+export async function replyMessagingThread(
+    id: string,
+    message: string
+): Promise<{ ok: boolean; message: SmsMessage; thread: SmsThread }> {
+    return request(`/messaging/threads/${encodeURIComponent(id)}/reply`, {
+        method: "POST",
+        body: JSON.stringify({ message }),
+    })
+}
+
+export async function deleteMessagingThread(id: string): Promise<{
+    ok: boolean
+    deleted: boolean
+    messagesDeleted: number
+    threadId: string
+}> {
+    return request(`/messaging/threads/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+    })
+}
+
+export async function openMessagingThreadFromCustomer(customerId: string): Promise<{
+    ok: boolean
+    thread: SmsThread
+    threadId: string
+}> {
+    return request(`/messaging/threads/from-customer/${encodeURIComponent(customerId)}`, {
+        method: "POST",
+    })
 }
 
 export function isAuthenticated(): boolean {

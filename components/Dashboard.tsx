@@ -1,7 +1,16 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { fetchLeads, fetchLead, fetchStats, deleteLead, isAuthenticated, logout, syncIncomeData } from "@/lib/api"
+import {
+    fetchLeads,
+    fetchLead,
+    fetchStats,
+    deleteLead,
+    isAuthenticated,
+    logout,
+    syncIncomeData,
+    fetchMessagingUnreadCount,
+} from "@/lib/api"
 import { config } from "@/lib/config"
 import { getFollowUpAlerts } from "@/lib/followups"
 import type { Lead, LeadStats } from "@/lib/types"
@@ -16,12 +25,16 @@ import SourceFilterBar from "./SourceFilterBar"
 import StatsOverview, { StatsView } from "./StatsOverview"
 import StatusFilterBar from "./StatusFilterBar"
 import TeamQuote from "./TeamQuote"
+import CustomersView from "./CustomersView"
+import MessagingView from "./MessagingView"
 import IncomeView from "./IncomeView"
 import {
+    IconCustomers,
     IconIncome,
     IconLeads,
     IconList,
     IconLogout,
+    IconMessage,
     IconPipeline,
     IconQuote,
     IconSearch,
@@ -29,7 +42,7 @@ import {
     IconSun,
 } from "./icons"
 
-type View = "leads" | "quote" | "stats" | "income"
+type View = "leads" | "quote" | "customers" | "messaging" | "stats" | "income"
 type LeadsLayout = "pipeline" | "list"
 
 const LAYOUT_KEY = "ssp_leads_layout"
@@ -38,6 +51,8 @@ const SOURCE_FILTER_KEY = "ssp_source_filter"
 const NAV_ITEMS: { id: View; label: string; Icon: typeof IconLeads }[] = [
     { id: "leads", label: "Leads", Icon: IconLeads },
     { id: "quote", label: "Phone Quote", Icon: IconQuote },
+    { id: "customers", label: "Customers", Icon: IconCustomers },
+    { id: "messaging", label: "Messages", Icon: IconMessage },
     { id: "income", label: "Income", Icon: IconIncome },
     { id: "stats", label: "Analytics", Icon: IconStats },
 ]
@@ -57,6 +72,8 @@ export default function Dashboard() {
     const [selectedLead, setSelectedLead] = useState<Lead | null>(null)
     const [toast, setToast] = useState("")
     const [isMobile, setIsMobile] = useState(false)
+    const [messagingUnread, setMessagingUnread] = useState(0)
+    const [messagingThreadId, setMessagingThreadId] = useState<string | null>(null)
     const pendingLeadIdRef = useRef<string | null>(null)
 
     useEffect(() => {
@@ -121,6 +138,25 @@ export default function Dashboard() {
         })()
         return () => {
             cancelled = true
+        }
+    }, [authed, layoutReady])
+
+    useEffect(() => {
+        if (!authed || !layoutReady) return
+        let cancelled = false
+        const loadUnread = async () => {
+            try {
+                const data = await fetchMessagingUnreadCount()
+                if (!cancelled) setMessagingUnread(data.messages || 0)
+            } catch {
+                // non-blocking
+            }
+        }
+        loadUnread()
+        const interval = setInterval(loadUnread, 30000)
+        return () => {
+            cancelled = true
+            clearInterval(interval)
         }
     }, [authed, layoutReady])
 
@@ -279,6 +315,9 @@ export default function Dashboard() {
                             {id === "leads" && badgeCount > 0 && (
                                 <span className="sidebar__badge">{badgeCount}</span>
                             )}
+                            {id === "messaging" && messagingUnread > 0 && (
+                                <span className="sidebar__badge">{messagingUnread}</span>
+                            )}
                         </button>
                     ))}
                 </nav>
@@ -311,15 +350,30 @@ export default function Dashboard() {
                                   ? "Leads"
                                   : view === "quote"
                                     ? "Phone Quote"
-                                    : view === "income"
-                                      ? "Income"
-                                      : "Analytics"}
+                                    : view === "customers"
+                                      ? "Customers"
+                                      : view === "messaging"
+                                        ? "Messages"
+                                        : view === "income"
+                                          ? "Income"
+                                          : "Analytics"}
                         </h1>
                         {stats && view === "leads" && (
                             <p className="topbar__subtitle">
                                 {stats.total} total · {stats.today} today
                                 {activeSourceLabel ? ` · ${activeSourceLabel} only` : ""}
                                 {alertCount > 0 && ` · ${alertCount} need attention`}
+                            </p>
+                        )}
+                        {view === "customers" && (
+                            <p className="topbar__subtitle">
+                                GorillaDesk customers, jobs & rebook links
+                            </p>
+                        )}
+                        {view === "messaging" && (
+                            <p className="topbar__subtitle">
+                                Customer SMS inbox · reply from the dashboard
+                                {messagingUnread > 0 ? ` · ${messagingUnread} unread` : ""}
                             </p>
                         )}
                         {view === "income" && (
@@ -403,6 +457,20 @@ export default function Dashboard() {
                         )
                     ) : view === "income" ? (
                         <IncomeView showToast={showToast} />
+                    ) : view === "messaging" ? (
+                        <MessagingView
+                            showToast={showToast}
+                            initialThreadId={messagingThreadId}
+                            onUnreadChange={setMessagingUnread}
+                        />
+                    ) : view === "customers" ? (
+                        <CustomersView
+                            showToast={showToast}
+                            onOpenMessages={(threadId) => {
+                                setMessagingThreadId(threadId)
+                                setView("messaging")
+                            }}
+                        />
                     ) : view === "quote" ? (
                         <TeamQuote onLeadSaved={handleLeadSaved} showToast={showToast} />
                     ) : effectiveLayout === "pipeline" ? (
@@ -502,6 +570,9 @@ export default function Dashboard() {
                         <span>{label}</span>
                         {id === "leads" && badgeCount > 0 && (
                             <span className="mobile-nav__badge">{badgeCount}</span>
+                        )}
+                        {id === "messaging" && messagingUnread > 0 && (
+                            <span className="mobile-nav__badge">{messagingUnread}</span>
                         )}
                     </button>
                 ))}

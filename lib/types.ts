@@ -203,3 +203,105 @@ export interface IncomeFilters {
     dateFrom?: string | null
     dateTo?: string | null
 }
+
+export interface GdCustomer {
+    id: string
+    accountNumber: string
+    firstName: string
+    lastName: string
+    fullName: string
+    email: string
+    phone: string
+    phones: Array<{ id: string; phone: string; type: string }>
+    company: string
+    profileUrl: string
+    sourceName: string
+    tags: string[]
+    state: string
+    status: string
+    locations: Array<{
+        id: string
+        name: string
+        address: string
+        address2: string
+        city: string
+        state: string
+        zip: string
+        note: string
+    }>
+    primaryAddress: string
+    primaryCity: string
+    primaryState: string
+    primaryZip: string
+    invoiceCount: number
+    jobCount: number
+    totalPaid: number
+    totalDue: number
+    lastInvoiceDate: string | null
+    lastJobDate: string | null
+    lastServiceDate: string | null
+    lastServiceDateMs: number | null
+    gdCreated?: string | null
+    gdUpdated?: string | null
+    syncedAt?: string | null
+    scheduleUrl: string
+    lastScheduleSmsAt?: string | null
+    lastScheduleSmsTo?: string | null
+    lastScheduleSmsStatus?: string | null
+}
+
+export interface GdJob {
+    id: string
+    number: string
+    status: string
+    state: string
+    date: string | null
+    serviceName: string
+    notes: string
+    customerId: string
+    customerName: string
+    locationName: string
+    locationAddress: string
+    locationCity: string
+    locationState: string
+    locationZip: string
+    gdCreated?: string | null
+    gdUpdated?: string | null
+    syncedAt?: string | null
+}
+
+export interface CustomerFilters {
+    search?: string
+    tags?: string[]
+    staleMonths?: number | null
+    limit?: number
+    offset?: number
+}
+
+export interface SmsThread {
+    id: string
+    phoneE164: string
+    phoneDigits: string
+    customerId: string | null
+    customerName: string
+    lastMessageAt: string | null
+    lastMessagePreview: string
+    lastDirection: "inbound" | "outbound" | null
+    unreadCount: number
+    updatedAt?: string | null
+    scheduleUrl?: string | null
+}
+
+export interface SmsMessage {
+    id: string
+    threadId: string
+    direction: "inbound" | "outbound"
+    body: string
+    from: string
+    to: string
+    telnyxId?: string | null
+    status: string
+    customerId?: string | null
+    type?: string
+    createdAt?: string | null
+}
