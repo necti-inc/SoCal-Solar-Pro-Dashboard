@@ -1,6 +1,7 @@
 import { config } from "./config"
 import type {
     CustomerFilters,
+    CustomerSegment,
     GdCustomer,
     GdInvoice,
     GdJob,
@@ -12,6 +13,9 @@ import type {
     PhoneQuoteOutcome,
     QuoteCloseOffer,
     QuoteResult,
+    SegmentRules,
+    SmsCampaign,
+    SmsCampaignRecipient,
     SmsMessage,
     SmsThread,
 } from "./types"
@@ -228,6 +232,11 @@ export async function fetchIncomeTags(): Promise<string[]> {
     return data.tags || []
 }
 
+export async function fetchCustomerTags(): Promise<string[]> {
+    const data = await request<{ tags: string[] }>("/customers/tags")
+    return data.tags || []
+}
+
 export async function fetchIncomeSummary(params?: IncomeFilters): Promise<{
     summary: IncomeSummary
     sync: IncomeSyncMeta | null
@@ -248,8 +257,20 @@ export async function fetchIncomeInvoices(
 function customerQuery(params?: CustomerFilters) {
     const query = new URLSearchParams()
     if (params?.tags?.length) query.set("tags", params.tags.join(","))
+    if (params?.tagsAny?.length) query.set("tagsAny", params.tagsAny.join(","))
     if (params?.search) query.set("search", params.search)
     if (params?.staleMonths != null) query.set("staleMonths", String(params.staleMonths))
+    if (params?.invoiceStaleMonths != null) {
+        query.set("invoiceStaleMonths", String(params.invoiceStaleMonths))
+    }
+    if (params?.lastServiceBefore) query.set("lastServiceBefore", params.lastServiceBefore)
+    if (params?.lastServiceAfter) query.set("lastServiceAfter", params.lastServiceAfter)
+    if (params?.lastInvoiceBefore) query.set("lastInvoiceBefore", params.lastInvoiceBefore)
+    if (params?.lastInvoiceAfter) query.set("lastInvoiceAfter", params.lastInvoiceAfter)
+    if (params?.hasPhone) query.set("hasPhone", "true")
+    if (params?.minJobs != null) query.set("minJobs", String(params.minJobs))
+    if (params?.minInvoices != null) query.set("minInvoices", String(params.minInvoices))
+    if (params?.city) query.set("city", params.city)
     if (params?.limit != null) query.set("limit", String(params.limit))
     if (params?.offset != null) query.set("offset", String(params.offset))
     const qs = query.toString()
@@ -308,6 +329,207 @@ export async function fetchCustomerDetail(id: string): Promise<{
     jobs: GdJob[]
 }> {
     return request(`/customers/${encodeURIComponent(id)}`)
+}
+
+export async function fetchSegments(): Promise<{
+    segments: CustomerSegment[]
+    suggested: Array<{
+        name: string
+        description: string
+        rules: SegmentRules
+    }>
+    total: number
+}> {
+    return request("/segments")
+}
+
+export async function previewSegment(rules: SegmentRules): Promise<{
+    ok: boolean
+    customers: GdCustomer[]
+    total: number
+    dbTotal: number
+    rules: SegmentRules
+}> {
+    return request("/segments/preview", {
+        method: "POST",
+        body: JSON.stringify({ rules, limit: 25 }),
+    })
+}
+
+export async function createSegment(payload: {
+    name: string
+    description?: string
+    rules: SegmentRules
+}): Promise<{ ok: boolean; segment: CustomerSegment }> {
+    return request("/segments", {
+        method: "POST",
+        body: JSON.stringify(payload),
+    })
+}
+
+export async function updateSegment(
+    id: string,
+    payload: {
+        name?: string
+        description?: string
+        rules?: SegmentRules
+    }
+): Promise<{ ok: boolean; segment: CustomerSegment }> {
+    return request(`/segments/${encodeURIComponent(id)}`, {
+        method: "PUT",
+        body: JSON.stringify(payload),
+    })
+}
+
+export async function deleteSegment(id: string): Promise<{ ok: boolean; deleted: boolean }> {
+    return request(`/segments/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+    })
+}
+
+export async function fetchSegmentCustomers(
+    id: string,
+    params?: { limit?: number; offset?: number }
+): Promise<{
+    segment: CustomerSegment
+    customers: GdCustomer[]
+    total: number
+    dbTotal: number
+}> {
+    const query = new URLSearchParams()
+    if (params?.limit != null) query.set("limit", String(params.limit))
+    if (params?.offset != null) query.set("offset", String(params.offset))
+    const qs = query.toString()
+    return request(`/segments/${encodeURIComponent(id)}/customers${qs ? `?${qs}` : ""}`)
+}
+
+export async function fetchCampaigns(): Promise<{
+    campaigns: SmsCampaign[]
+    total: number
+}> {
+    return request("/campaigns")
+}
+
+export async function previewCampaign(payload: {
+    segmentId: string
+    messageTemplate?: string
+}): Promise<{
+    ok: boolean
+    segment: CustomerSegment
+    totalMatched: number
+    recipientCount: number
+    skippedNoPhone: number
+    capped: boolean
+    maxRecipients: number
+    messageTemplate: string
+    samples: Array<{
+        customerId: string
+        customerName: string
+        phone: string
+        body: string
+    }>
+    recipientsPreview: Array<{
+        id: string
+        fullName: string
+        phone: string
+        primaryCity: string
+        lastServiceDate: string | null
+    }>
+}> {
+    return request("/campaigns/preview", {
+        method: "POST",
+        body: JSON.stringify(payload),
+    })
+}
+
+export async function createCampaign(payload: {
+    name: string
+    segmentId: string
+    messageTemplate: string
+    scheduleType?: "immediate" | "once" | "monthly"
+    scheduledAt?: string | null
+    activateSchedule?: boolean
+}): Promise<{
+    ok: boolean
+    campaign: SmsCampaign
+    audience: {
+        totalMatched: number
+        recipientCount: number
+        skippedNoPhone: number
+        capped: boolean
+        maxRecipients: number
+        samplePreview: string
+        sampleName: string | null
+        samplePhone?: string | null
+    }
+}> {
+    return request("/campaigns", {
+        method: "POST",
+        body: JSON.stringify(payload),
+    })
+}
+
+export async function fetchCampaign(id: string): Promise<{
+    campaign: SmsCampaign
+    recipients: SmsCampaignRecipient[]
+}> {
+    return request(`/campaigns/${encodeURIComponent(id)}`)
+}
+
+export async function updateCampaign(
+    id: string,
+    payload: {
+        name?: string
+        messageTemplate?: string
+        scheduleType?: "immediate" | "once" | "monthly"
+        scheduledAt?: string | null
+        activateSchedule?: boolean
+    }
+): Promise<{ ok: boolean; campaign: SmsCampaign }> {
+    return request(`/campaigns/${encodeURIComponent(id)}`, {
+        method: "PUT",
+        body: JSON.stringify(payload),
+    })
+}
+
+export async function sendCampaign(id: string): Promise<{
+    ok: boolean
+    campaign: SmsCampaign
+    sentCount: number
+    failedCount: number
+    skippedCount: number
+}> {
+    return request(`/campaigns/${encodeURIComponent(id)}/send`, {
+        method: "POST",
+        body: JSON.stringify({}),
+    })
+}
+
+export async function duplicateCampaign(id: string): Promise<{
+    ok: boolean
+    campaign: SmsCampaign
+    sourceCampaignId: string
+    audience: {
+        totalMatched: number
+        recipientCount: number
+        skippedNoPhone: number
+        capped: boolean
+        maxRecipients: number
+        samplePreview: string
+        sampleName: string | null
+        samplePhone?: string | null
+    }
+}> {
+    return request(`/campaigns/${encodeURIComponent(id)}/duplicate`, {
+        method: "POST",
+        body: JSON.stringify({}),
+    })
+}
+
+export async function deleteCampaign(id: string): Promise<{ ok: boolean; deleted: boolean }> {
+    return request(`/campaigns/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+    })
 }
 
 export async function sendCustomerScheduleSms(

@@ -237,6 +237,7 @@ export interface GdCustomer {
     jobCount: number
     totalPaid: number
     totalDue: number
+    lastInvoiceAmount?: number | null
     lastInvoiceDate: string | null
     lastJobDate: string | null
     lastServiceDate: string | null
@@ -273,9 +274,99 @@ export interface GdJob {
 export interface CustomerFilters {
     search?: string
     tags?: string[]
+    tagsAny?: string[]
     staleMonths?: number | null
+    invoiceStaleMonths?: number | null
+    lastServiceBefore?: string | null
+    lastServiceAfter?: string | null
+    lastInvoiceBefore?: string | null
+    lastInvoiceAfter?: string | null
+    hasPhone?: boolean
+    minJobs?: number | null
+    minInvoices?: number | null
+    city?: string
     limit?: number
     offset?: number
+}
+
+export interface SegmentRules {
+    search?: string
+    tags?: string[]
+    tagsAny?: string[]
+    staleMonths?: number | null
+    invoiceStaleMonths?: number | null
+    lastServiceBefore?: string | null
+    lastServiceAfter?: string | null
+    lastInvoiceBefore?: string | null
+    lastInvoiceAfter?: string | null
+    hasPhone?: boolean
+    minJobs?: number | null
+    minInvoices?: number | null
+    city?: string
+}
+
+export interface CustomerSegment {
+    id: string
+    name: string
+    description: string
+    rules: SegmentRules
+    createdAt?: string | null
+    updatedAt?: string | null
+    matchCount?: number | null
+}
+
+export type CampaignStatus =
+    | "draft"
+    | "scheduled"
+    | "sending"
+    | "sent"
+    | "partial"
+    | "failed"
+
+export type CampaignScheduleType = "immediate" | "once" | "monthly"
+
+export interface SmsCampaign {
+    id: string
+    name: string
+    channel: "sms"
+    status: CampaignStatus
+    segmentId: string | null
+    segmentName: string
+    messageTemplate: string
+    scheduleType?: CampaignScheduleType
+    scheduledAt?: string | null
+    timezone?: string
+    recipientCount: number
+    sentCount: number
+    failedCount: number
+    skippedCount: number
+    convertedCount?: number
+    runCount?: number
+    createdAt?: string | null
+    updatedAt?: string | null
+    sentAt?: string | null
+    lastError?: string | null
+    fromNumber?: string
+    duplicatedFrom?: string | null
+    duplicatedFromName?: string | null
+}
+
+export interface SmsCampaignRecipient {
+    id: string
+    campaignId: string
+    customerId: string | null
+    customerName: string
+    phone: string
+    status: "pending" | "sent" | "failed" | "skipped"
+    body: string
+    error?: string | null
+    telnyxId?: string | null
+    sentAt?: string | null
+    converted?: boolean
+    convertedAt?: string | null
+    convertedScheduledDate?: string | null
+    convertedLeadId?: string | null
+    conversionSource?: string | null
 }
 
 export interface SmsThread {

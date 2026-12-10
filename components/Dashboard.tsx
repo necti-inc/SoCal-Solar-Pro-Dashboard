@@ -27,8 +27,10 @@ import StatusFilterBar from "./StatusFilterBar"
 import TeamQuote from "./TeamQuote"
 import CustomersView from "./CustomersView"
 import MessagingView from "./MessagingView"
+import CampaignsView from "./CampaignsView"
 import IncomeView from "./IncomeView"
 import {
+    IconCampaign,
     IconCustomers,
     IconIncome,
     IconLeads,
@@ -42,7 +44,7 @@ import {
     IconSun,
 } from "./icons"
 
-type View = "leads" | "quote" | "customers" | "messaging" | "stats" | "income"
+type View = "leads" | "quote" | "customers" | "messaging" | "campaigns" | "stats" | "income"
 type LeadsLayout = "pipeline" | "list"
 
 const LAYOUT_KEY = "ssp_leads_layout"
@@ -53,6 +55,7 @@ const NAV_ITEMS: { id: View; label: string; Icon: typeof IconLeads }[] = [
     { id: "quote", label: "Phone Quote", Icon: IconQuote },
     { id: "customers", label: "Customers", Icon: IconCustomers },
     { id: "messaging", label: "Messages", Icon: IconMessage },
+    { id: "campaigns", label: "Campaigns", Icon: IconCampaign },
     { id: "income", label: "Income", Icon: IconIncome },
     { id: "stats", label: "Analytics", Icon: IconStats },
 ]
@@ -74,6 +77,7 @@ export default function Dashboard() {
     const [isMobile, setIsMobile] = useState(false)
     const [messagingUnread, setMessagingUnread] = useState(0)
     const [messagingThreadId, setMessagingThreadId] = useState<string | null>(null)
+    const [campaignSegmentId, setCampaignSegmentId] = useState<string | null>(null)
     const pendingLeadIdRef = useRef<string | null>(null)
 
     useEffect(() => {
@@ -354,9 +358,11 @@ export default function Dashboard() {
                                       ? "Customers"
                                       : view === "messaging"
                                         ? "Messages"
-                                        : view === "income"
-                                          ? "Income"
-                                          : "Analytics"}
+                                        : view === "campaigns"
+                                          ? "Campaigns"
+                                          : view === "income"
+                                            ? "Income"
+                                            : "Analytics"}
                         </h1>
                         {stats && view === "leads" && (
                             <p className="topbar__subtitle">
@@ -374,6 +380,11 @@ export default function Dashboard() {
                             <p className="topbar__subtitle">
                                 Customer SMS inbox · reply from the dashboard
                                 {messagingUnread > 0 ? ` · ${messagingUnread} unread` : ""}
+                            </p>
+                        )}
+                        {view === "campaigns" && (
+                            <p className="topbar__subtitle">
+                                SMS campaigns to customer segments · one text per person
                             </p>
                         )}
                         {view === "income" && (
@@ -463,12 +474,22 @@ export default function Dashboard() {
                             initialThreadId={messagingThreadId}
                             onUnreadChange={setMessagingUnread}
                         />
+                    ) : view === "campaigns" ? (
+                        <CampaignsView
+                            showToast={showToast}
+                            initialSegmentId={campaignSegmentId}
+                            onConsumedInitialSegment={() => setCampaignSegmentId(null)}
+                        />
                     ) : view === "customers" ? (
                         <CustomersView
                             showToast={showToast}
                             onOpenMessages={(threadId) => {
                                 setMessagingThreadId(threadId)
                                 setView("messaging")
+                            }}
+                            onCreateCampaign={(segmentId) => {
+                                setCampaignSegmentId(segmentId)
+                                setView("campaigns")
                             }}
                         />
                     ) : view === "quote" ? (

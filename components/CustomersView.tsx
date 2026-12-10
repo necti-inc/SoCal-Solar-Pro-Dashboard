@@ -10,15 +10,18 @@ import {
     sendCustomerScheduleSms,
     syncCustomersData,
 } from "@/lib/api"
-import type { GdCustomer, GdInvoice, GdJob, IncomeSyncMeta } from "@/lib/types"
+import type { GdCustomer, GdInvoice, GdJob, IncomeSyncMeta, SegmentRules } from "@/lib/types"
 import { IconCopy, IconSearch } from "./icons"
+import SegmentsPanel from "./SegmentsPanel"
 
 interface CustomersViewProps {
     showToast: (msg: string) => void
     onOpenMessages?: (threadId: string) => void
+    onCreateCampaign?: (segmentId: string) => void
 }
 
 type DetailTab = "overview" | "jobs" | "invoices"
+type CustomersMode = "roster" | "segments"
 
 function formatMoney(value: number) {
     return new Intl.NumberFormat("en-US", {
@@ -126,10 +129,17 @@ function estimateSmsSegments(text: string) {
     return Math.ceil(len / 153)
 }
 
-export default function CustomersView({ showToast, onOpenMessages }: CustomersViewProps) {
+export default function CustomersView({
+    showToast,
+    onOpenMessages,
+    onCreateCampaign,
+}: CustomersViewProps) {
+    const [mode, setMode] = useState<CustomersMode>("roster")
     const [searchInput, setSearchInput] = useState("")
     const [search, setSearch] = useState("")
     const [staleMonths, setStaleMonths] = useState<number | null>(6)
+    const [segmentFilter, setSegmentFilter] = useState<SegmentRules | null>(null)
+    const [activeSegmentName, setActiveSegmentName] = useState<string | null>(null)
     const [customers, setCustomers] = useState<GdCustomer[]>([])
     const [total, setTotal] = useState(0)
     const [dbTotal, setDbTotal] = useState(0)
@@ -162,8 +172,20 @@ export default function CustomersView({ showToast, onOpenMessages }: CustomersVi
             try {
                 const [list, syncStatus] = await Promise.all([
                     fetchCustomers({
-                        search: search || undefined,
-                        staleMonths: staleMonths ?? undefined,
+                        search: search || segmentFilter?.search || undefined,
+                        staleMonths:
+                            segmentFilter?.staleMonths != null
+                                ? segmentFilter.staleMonths
+                                : staleMonths ?? undefined,
+                        invoiceStaleMonths: segmentFilter?.invoiceStaleMonths ?? undefined,
+                        tags: segmentFilter?.tags?.length ? segmentFilter.tags : undefined,
+                        tagsAny: segmentFilter?.tagsAny?.length
+                            ? segmentFilter.tagsAny
+                            : undefined,
+                        hasPhone: segmentFilter?.hasPhone || undefined,
+                        city: segmentFilter?.city || undefined,
+                        minJobs: segmentFilter?.minJobs ?? undefined,
+                        minInvoices: segmentFilter?.minInvoices ?? undefined,
                         limit: 500,
                     }),
                     fetchCustomerSyncStatus(),
@@ -193,8 +215,23 @@ export default function CustomersView({ showToast, onOpenMessages }: CustomersVi
                 if (!options?.silent) setLoading(false)
             }
         },
-        [search, staleMonths, showToast]
+        [search, staleMonths, segmentFilter, showToast]
     )
+
+    const applySegment = (rules: SegmentRules, segmentName?: string) => {
+        setSegmentFilter(rules)
+        setActiveSegmentName(segmentName || "Segment")
+        if (rules.staleMonths != null) setStaleMonths(rules.staleMonths)
+        else setStaleMonths(null)
+        setMode("roster")
+        showToast(`Showing “${segmentName || "segment"}” in Customers`)
+    }
+
+    const clearSegmentFilter = () => {
+        setSegmentFilter(null)
+        setActiveSegmentName(null)
+        setStaleMonths(6)
+    }
 
     useEffect(() => {
         loadList()
@@ -331,6 +368,38 @@ export default function CustomersView({ showToast, onOpenMessages }: CustomersVi
 
     return (
         <div className="customers-view">
+            <div className="customers-modebar panel">
+                <div className="customers-modebar__tabs" role="tablist" aria-label="Customers sections">
+                    <button
+                        type="button"
+                        className={`customers-mode ${mode === "roster" ? "customers-mode--active" : ""}`}
+                        onClick={() => setMode("roster")}
+                    >
+                        Customers
+                    </button>
+                    <button
+                        type="button"
+                        className={`customers-mode ${mode === "segments" ? "customers-mode--active" : ""}`}
+                        onClick={() => setMode("segments")}
+                    >
+                        Segments
+                    </button>
+                </div>
+                <p className="customers-modebar__hint">
+                    {mode === "segments"
+                        ? "Build audiences by tags, last service, and invoice date for future SMS campaigns."
+                        : "Synced GorillaDesk roster — text schedule links and open message threads."}
+                </p>
+            </div>
+
+            {mode === "segments" ? (
+                <SegmentsPanel
+                    showToast={showToast}
+                    onViewCustomers={applySegment}
+                    onCreateCampaign={onCreateCampaign}
+                />
+            ) : (
+                <>
             <div className="customers-topbar panel">
                 <div className="customers-topbar__left">
                     <div className="search-input customers-search">
@@ -348,14 +417,29 @@ export default function CustomersView({ showToast, onOpenMessages }: CustomersVi
                             <button
                                 key={String(opt.id)}
                                 type="button"
-                                className={`chip ${staleMonths === opt.id ? "chip--active" : ""}`}
-                                onClick={() => setStaleMonths(opt.id)}
+                                className={`chip ${!segmentFilter && staleMonths === opt.id ? "chip--active" : ""}`}
+                                onClick={() => {
+                                    setSegmentFilter(null)
+                                    setActiveSegmentName(null)
+                                    setStaleMonths(opt.id)
+                                }}
                             >
                                 {opt.label}
                                 <span className="customers-filter-count">{opt.count}</span>
                             </button>
                         ))}
                     </div>
+                    {activeSegmentName && (
+                        <button
+                            type="button"
+                            className="chip chip--active customers-segment-chip"
+                            onClick={clearSegmentFilter}
+                            title="Clear segment filter"
+                        >
+                            Segment: {activeSegmentName}
+                            <span aria-hidden>×</span>
+                        </button>
+                    )}
                 </div>
                 <div className="customers-topbar__right">
                     <div className="customers-topbar__meta">
@@ -801,6 +885,8 @@ export default function CustomersView({ showToast, onOpenMessages }: CustomersVi
                     )}
                 </section>
             </div>
+                </>
+            )}
         </div>
     )
 }
